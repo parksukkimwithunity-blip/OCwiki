@@ -53,6 +53,9 @@ img{max-width:100%}sup a{font-size:12px}.foot{clear:both;font-size:13px}
 @media(prefers-reduced-motion:reduce){.flash{animation:none}}
 .hint{font-size:13px;opacity:.85;margin:4px 0}.hint code{background:var(--grid);border-radius:4px;padding:0 4px}
 .body button.danger{background:var(--none);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.chips a{border:2px solid var(--line);border-radius:20px;padding:0 12px;font-size:13px;color:var(--ink);background:var(--win)}.chips a.on,.chips a:hover{background:var(--pink)}.chips small{opacity:.7;margin-left:4px}
+a.cat{color:var(--ink);margin-right:4px}a.cat:hover{filter:brightness(1.1)}
+.empty{opacity:.7}
 .tools{float:right;display:flex;gap:6px;margin:4px 0 0 8px}.body .tools button{margin:0;padding:1px 12px;font-size:13px}
 #pv{display:flow-root;margin-top:12px}#pv:empty{display:none}
 </style>
@@ -66,33 +69,33 @@ img{max-width:100%}sup a{font-size:12px}.foot{clear:both;font-size:13px}
 <!-- 주석: [* 내용]  /  이름 붙인 주석: [*A 내용] 쓰고 나중에 [*A] 로 다시 쓰기 -->
 
 <script type="text/wiki" data-title="대문">
-| 분류 = 자캐위키-대문
-
-자캐가너무많아서만들엇어요
+내 자캐들을 정리하는 위키입니다.
 
 == 캐릭터 ==
 [[목록]]
 </script>
 
-<script type="text/wiki" data-title="다르이라프">
-| 색 = #000000
-| 분류 = 세계관-예련고
-| 대사 = ”그러니까, 미래라는건 내가 원할때마다 보이는게 아니라니까?“
-| 나이 = 18세
-| 키 = 170cm
-| 성별 = 여
-| 소속 = 예련고등학교 - 예언동아리
-| 종족 = 드래곤(드래고니카)
-
-
+<script type="text/wiki" data-title="예시 캐릭터">
+| 색 = #c4587a
+| 대사 = 딸기우유 없으면 안 움직여.
+| 스탯 = 체력:40, 마력:85, 사교성:20
+| 분류 = 자캐, 학생
+| 이름 = 예시 캐릭터
+| 나이 = 17세
+| 키 = 162cm
+| 좋아하는 것 = 딸기우유
+| 소속 = [[아직 없는 문서]]
 
 == 개요 ==
-
+'''예시 캐릭터'''는 자캐위키의 예시다.[* 지우고 진짜 자캐를 넣으면 된다. [[대문]]으로 가는 링크도 넣을 수 있다.]
 
 == 성격 ==
+조용하다.[*주장 본인 주장이다.] ~~사실 엄청 시끄럽다.~~[*주장]
 
-
-== 능력 ==
+== 여담 ==
+{{{ 스포일러 (눌러서 펼치기)
+여기에 숨길 내용을 적는다.
+}}}
 </script>
 
 <!-- ▲▲ 문서는 여기까지 ▲▲ -->
@@ -104,10 +107,19 @@ docs['전체 문서']='[[목록]]';
 const SYS=['대문','전체 문서'];
 const page=document.getElementById('page');
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const link=(t,label=t)=>`<a class="${t in docs?'':'none'}" href="#${encodeURIComponent(t)}">${esc(label)}</a>`;
+const link=(t,label=t)=>`<a class="${t in docs||t.startsWith('분류:')?'':'none'}" href="#${encodeURIComponent(t)}">${esc(label)}</a>`;
 const meta=(t,k,text)=>((text??docs[t]??'').match(new RegExp('^\\|\\s*'+k+'\\s*=\\s*(.+)$','m'))||[])[1];
 const color=(t,text)=>{const c=(meta(t,'색',text)||'').trim();return /^#[0-9a-f]{3,8}$/i.test(c)?c:'#5b4b9a'};
 
+const chars=()=>Object.keys(docs).filter(t=>!SYS.includes(t));
+const cats=(t,text)=>{const c=(meta(t,'분류',text)||'').split(',').map(x=>x.trim()).filter(Boolean);return c.length?c:['미분류']};
+const listOf=name=>chars().filter(t=>!name||cats(t).includes(name));
+const chipBar=active=>{
+  const n={};chars().forEach(t=>cats(t).forEach(c=>n[c]=(n[c]||0)+1));
+  const ks=Object.keys(n).sort((a,b)=>(a==='미분류')-(b==='미분류')||n[b]-n[a]||a.localeCompare(b,'ko'));
+  return '<div class="chips"><a class="'+(active?'':'on')+'" href="#'+encodeURIComponent('전체 문서')+'">전체<small>'+chars().length+'</small></a>'
+    +ks.map(c=>'<a class="'+(c===active?'on':'')+'" href="#'+encodeURIComponent('분류:'+c)+'">'+esc(c)+'<small>'+n[c]+'</small></a>').join('')+'</div>';
+};
 // 문서 하나를 HTML로 만든다 (편집기 미리보기에서도 씀)
 function build(title,text,tools=false){
   const notes=[],named={},heads=[],rows=[];let body='',auto=0;
@@ -140,7 +152,10 @@ function build(title,text,tools=false){
   for(const l of text.split('\n')){
     let m;
     if(m=l.match(/^\|\s*(.+?)\s*=\s*(.*)$/)){if(!['색','분류','사진','대사','스탯'].includes(m[1]))rows.push(`<dt>${esc(m[1])}</dt><dd>${inline(m[2])}</dd>`)}
-    else if(l.trim()==='[[목록]]')body+='<div class="cards">'+Object.keys(docs).filter(t=>!SYS.includes(t)).map(t=>`<a style="--c:${color(t)}" href="#${encodeURIComponent(t)}"><div class="pic">${meta(t,'사진')?fmt(meta(t,'사진')):esc(t[0])}</div><strong>${esc(t)}</strong></a>`).join('')+'</div>';
+    else if(m=l.trim().match(/^\[\[목록(?::(.+))?\]\]$/)){
+      const L=listOf(m[1]);
+      body+=chipBar(m[1])+(L.length?'<div class="cards">'+L.map(t=>`<a style="--c:${color(t)}" href="#${encodeURIComponent(t)}"><div class="pic">${meta(t,'사진')?fmt(meta(t,'사진')):esc(t[0])}</div><strong>${esc(t)}</strong></a>`).join('')+'</div>':'<p class="empty">아직 여기에 캐릭터가 없어.</p>');
+    }
     else if(m=l.match(/^==\s*(.+?)\s*==$/)){heads.push(m[1]);body+=(heads.length>1?'</details>':'')+`<details class="sec" open><summary id="s-${heads.length}">${heads.length}. ${esc(m[1])}</summary>`}
     else if(m=l.match(/^\{\{\{\s*(.*)$/))body+=`<details class="fold"><summary>${esc(m[1]||'펼치기')}</summary>`;
     else if(l.trim()==='}}}')body+='</details>';
@@ -157,7 +172,7 @@ function build(title,text,tools=false){
   const intro=parts[0].startsWith('<details class="sec"')?'':parts.shift();
   const t=esc(title);
   const tb=tools&&title!=='전체 문서'?`<div class="tools"><button data-act="edit" data-t="${t}">✎ 편집</button>${title!=='대문'?`<button data-act="del" data-t="${t}" class="danger">삭제</button>`:''}</div>`:'';
-  return win(esc(title)+'.txt',`<div class="body">${tb}<h1>${esc(title)}</h1><span class="cat">${esc(cat||'미분류')}</span>${intro}</div>`)
+  return win(esc(title)+'.txt',`<div class="body">${tb}<h1>${esc(title)}</h1>${title==='전체 문서'||title.startsWith('분류:')?`<span class="cat">캐릭터 ${listOf(title.startsWith('분류:')?title.slice(3):'').length}명</span>`:title==='대문'?(cat?`<span class="cat">${esc(cat)}</span>`:''):cats(title,text).map(c=>`<a class="cat" href="#${encodeURIComponent('분류:'+c)}">${esc(c)}</a>`).join('')}${intro}</div>`)
     +(rows.length||pic||say||stats?win('profile.png',`<div class="pic">${pic?fmt(pic):esc(title[0])}</div>${say?`<div class="say">${sayHtml}</div>`:''}<dl>${rows.join('')}</dl>${stats}`,'info'):'')
     +(heads.length>1?win('목차',`<nav class="body">${heads.map((h,i)=>`<a href="#s-${i+1}">${i+1}. ${esc(h)}</a>`).join('')}</nav>`):'')
     +parts.join('').replace(/<details class="sec" open><summary (id="s-\d+")>(.*?)<\/summary>(.*?)<\/details>(?=<details class="sec"|$)/gs,`<details class="win" open><summary class="bar" $1>$2</summary><div class="body">$3</div></details>`)
@@ -168,6 +183,7 @@ function render(){
   let title='대문';
   try{title=decodeURIComponent(location.hash.slice(1))||'대문'}catch(e){}
   if(/^(fn|r|s)-/.test(title)){if(page.innerHTML.trim())return;title='대문'}
+  if(title.startsWith('분류:')){page.innerHTML=build(title,'[[목록:'+title.slice(3)+']]');scrollTo(0,0);return}
   if(!(title in docs)){page.innerHTML=`<div class="win"><div class="bar">${esc(title)}.txt</div><div class="body"><h1>${esc(title)}</h1><p>아직 작성되지 않은 문서야.</p><button data-act="edit" data-t="${esc(title)}">이 문서 만들기</button></div></div>`;return}
   page.innerHTML=build(title,docs[title],true);
   scrollTo(0,0);
@@ -335,6 +351,7 @@ const openEditor=async name=>{
     if(/<\/script|<\!--/i.test(text))return say('<\/script 와 <\!-- 는 쓸 수 없어.');
     if(!nt)return say('문서 이름을 적어줘.');
     if(/[\[\]|#]/.test(nt))return say('문서 이름에 [ ] | # 는 쓸 수 없어.');
+    if(nt.startsWith('분류:'))return say('\'분류:\'로 시작하는 이름은 분류 페이지용이라 쓸 수 없어.');
     if(nt!==title&&(SYS.includes(nt)||nt in docs||file.includes(head(nt))))return say('이미 같은 이름의 문서가 있어.');
     const i=file.indexOf(head(title));
     const block=head(nt)+'\n'+text+'\n<\/script>';
